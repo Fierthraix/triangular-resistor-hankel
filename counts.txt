@@ -1,0 +1,13 @@
+Independent 34-row incidence reduction agrees at s = 1,...,9.
+L_1,...,L_8: 2/3 1/2 13/32 89/256 2521/8192 18263/65536 268865/1048576 2002345/8388608
+m_0,...,m_9: 1 13 178 2521 36526 537730 8009380 120360145 1821286870 27713496358
+Strip vs Jacobi agrees on normalized numerators at stages 2 through 34.
+22-row grid, literal order-three input: [Fraction(1, 1), Fraction(13, 1), Fraction(178, 1), Fraction(2521, 1), Fraction(36526, 1)]
+All six direct grid determinants agree at the stated sufficient row counts.
+N = 1 det = 1
+N = 2 det = 9
+N = 3 det = 729
+N = 4 det = 531441
+N = 16 det = 3229246017998554007515224836513361914702373052027101855019452571777443225693460738647242589141914189510779823172801
+All leading Hankel determinants agree for N = 1,...,16.
+The displayed j=2 matrix has determinant 729, the order-2 matrix has 9.

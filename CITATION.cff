@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Cite the research note and AI-generated formalization by release version."
+title: "A determinant formula for triangular resistor grids"
+authors:
+  - name: "Fierthraix"
+    website: "https://github.com/Fierthraix"
+version: "1.0.0"
+date-released: 2026-12-26
+license: MIT
+repository-code: "https://github.com/Fierthraix/triangular-resistor-hankel"
+url: "https://github.com/Fierthraix/triangular-resistor-hankel/releases/tag/v1.0.0"
+keywords:
+  - resistor networks
+  - Hankel determinants
+  - electrical engineering
+  - Lean 4

@@ -1,0 +1,178 @@
+Lean (version 4.24.0, arm64-apple-darwin23.6.0, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)
+a8504e9343723f384c6347044b635345820543506e29caf4376865318ed5cff1  GridHankel.lean
+Mathlib revision
+f897ebcf72cd16f89ab4577d0c826cd14afaafc7
+def TriGrid.gridReduce : ℕ → TriGrid.Grid → ℕ → ℕ → TriGrid.Triangle :=
+fun m g h d =>
+  (TriGrid.joinArms d 1 (TriGrid.leftArm (g h d)) (TriGrid.topArm (g (h + 1) d)) (TriGrid.rightArm (g h (d - 1))),
+    TriGrid.joinArms d h (TriGrid.rightArm (g h d)) (TriGrid.topArm (g (h + 1) (d + 1)))
+      (TriGrid.leftArm (g h (d + 1))),
+    TriGrid.joinArms h m (TriGrid.rightArm (g (h + 1) d)) (TriGrid.leftArm (g (h + 1) (d + 1)))
+      (TriGrid.topArm (g (h + 2) (d + 1))))
+def TriGrid.finiteGrid : ℕ → ℕ → TriGrid.Grid :=
+fun n x =>
+  Nat.brecOn x fun x f =>
+    (match (motive := (x : ℕ) → Nat.below x → TriGrid.Grid) x with
+      | 0 => fun x x x => TriGrid.unitTriangle
+      | j.succ => fun x h d =>
+        if TriGrid.OnGrid n (j + 1) h d then TriGrid.gridReduce (n - (j + 1)) x.1 h d else TriGrid.unitTriangle)
+      f
+def TriGrid.step : (ℕ → ℚ × ℚ) → ℕ → ℚ × ℚ :=
+fun p i =>
+  (match i with
+    | 0 => 2 * TriGrid.u (p 0)
+    | j.succ => TriGrid.newA (TriGrid.u (p (j + 1))) (TriGrid.v (p j)),
+    TriGrid.newB (TriGrid.u (p (i + 1))) (TriGrid.v (p i)))
+def TriGrid.strip : ℕ → ℕ → ℚ × ℚ :=
+fun x x_1 =>
+  Nat.brecOn (motive := fun x => ℕ → ℚ × ℚ) x
+    (fun x f x_2 =>
+      (match (motive := (x : ℕ) → ℕ → Nat.below (motive := fun x => ℕ → ℚ × ℚ) x → ℚ × ℚ) x, x_2 with
+        | 0, x => fun x => (1, 1)
+        | s.succ, i => fun x => TriGrid.step x.1 i)
+        f)
+    x_1
+def TriGrid.leftValue : (ℕ → ℕ) → ℕ → ℚ :=
+fun N t => (TriGrid.finiteGrid (N t) (t + 2) (2 * (t + 2) - 1) 1).1
+def TriGrid.adequate : (ℕ → ℕ) → Prop :=
+fun N => ∀ (t : ℕ), 4 * (t + 2) - 2 ≤ N t
+def TriGrid.numerator : (ℕ → ℕ) → ℕ → ℚ :=
+fun N t => 2 * 16 ^ t * (TriGrid.finiteGrid (N t) (t + 2) (2 * (t + 2) - 1) 1).1
+def HankelBridge.momentMatrix.{u_1} : {K : Type u_1} → (ℕ → K) → (n : ℕ) → Matrix (Fin n) (Fin n) K :=
+fun {K} m n => Matrix.of fun i j => m (↑i + ↑j)
+TriGrid.forward.{u_1} {R : Type u_1} [CommRing R] [IsDomain R] {c r t B h p H w : R} (hb : B ≠ 0) (eq : B = r + 2 * t)
+  (hd : r * B * (H - p) = t * c) (hp : TriGrid.PRel c B h p) (hs : w * (1 + t * h) = h) (hu : 1 + t * h ≠ 0) :
+  TriGrid.PRel c r w H
+TriGrid.backward.{u_1} {R : Type u_1} [CommRing R] [IsDomain R] {c r t B h p H w : R} (hr : r ≠ 0) (eq : B = r + 2 * t)
+  (hd : r * B * (H - h) = t * c) (hp : TriGrid.PRel c r h p) (hs : w * (1 + t * p) = p) (hu : 1 + t * p ≠ 0) :
+  TriGrid.PRel c B H w
+TriGrid.uniform_quad : TriGrid.uniform ^ 2 + (64 * PowerSeries.X - 4) * TriGrid.uniform + 192 * PowerSeries.X - 12 = 0
+TriGrid.between (s i : ℕ) :
+  TriGrid.PRel TriGrid.c (PowerSeries.C (TriGrid.strip s i).2) (TriGrid.H s (i + 1)) (TriGrid.Q s i)
+TriGrid.finiteInputs {n s h d : ℕ} (hgrid : TriGrid.OnGrid n (s + 1) h d) :
+  TriGrid.OnGrid n s h d ∧
+    TriGrid.OnGrid n s (h + 1) d ∧
+      TriGrid.OnGrid n s (h + 1) (d + 1) ∧
+        (d ≠ 1 → TriGrid.OnGrid n s h (d - 1)) ∧
+          (d ≠ h → TriGrid.OnGrid n s h (d + 1)) ∧ (h ≠ n - (s + 1) → TriGrid.OnGrid n s (h + 2) (d + 1))
+TriGrid.finitePositive (n s h d : ℕ) : TriGrid.trianglePositive (TriGrid.finiteGrid n s h d)
+TriGrid.finiteStrip (n s h i : ℕ) (hr : i + 1 + s ≤ h) (hb : h + s + s ≤ n) :
+  TriGrid.finiteGrid n s h (i + 1) = TriGrid.asTriangle (TriGrid.strip s i)
+TriGrid.finiteLeft (n s h i : ℕ) (hs : 1 ≤ s) (hr : i + 1 + (s - 1) ≤ h) (hb : h + s + (s - 1) ≤ n) :
+  (TriGrid.finiteGrid n s h (i + 1)).1 = (TriGrid.strip s i).1
+TriGrid.finiteRight (n s h i : ℕ) (hs : 1 ≤ s) (hr : i + 1 + s ≤ h) (hb : h + s + (s - 1) ≤ n) :
+  (TriGrid.finiteGrid n s h (i + 1)).2.1 = (TriGrid.strip s i).2
+TriGrid.leftDiagonal (n s : ℕ) (hs : 1 ≤ s) (hn : 4 * s - 2 ≤ n) :
+  (TriGrid.finiteGrid n s (2 * s - 1) 1).1 = (TriGrid.strip s 0).1
+HankelBridge.transfer.{u_1} {R : Type u_1} [CommRing R] {x : R} [IsDomain R] (h k l v w y : R) (hn : h ≠ 0) (hk : k ≠ 0)
+  (hl : l ≠ 0) (hw : h * w = 4) (hy : k * y = 4) (hv : l * v + (4 - 64 * x) = l * k)
+  (hp : h * (l ^ 2 * v + 4 * l) = 4 * (l * v + 4 - 64 * x)) : w = l + x * (16 * y)
+HankelBridge.quadraticToMoments.{u_1} {R : Type u_1} [CommRing R] {x : R} (C : HankelBridge.Readout R x) (m : R)
+  (hm : (1 - 16 * x) * m * (1 + 3 * x * m) = 1) (n : ℕ) : C.coeff n m = HankelBridge.col n 0
+HankelBridge.bridge.{u_1} {R : Type u_1} [CommRing R] {x : R} [IsDomain R] (C : HankelBridge.Readout R x)
+  (H L V W : ℕ → R) (hx : 2304 * x ≠ 0) (hh : H 0 ^ 2 + (64 * x - 4) * H 0 + 192 * x - 12 = 0) (h0 : 3 * L 0 = 2)
+  (hH : ∀ (s : ℕ), H s ≠ 0) (hL : ∀ (s : ℕ), L s ≠ 0) (hc : ∀ (s n : ℕ), C.coeff (n + 1) (L s) = 0)
+  (hw : ∀ (s : ℕ), H s * W s = 4) (hv : ∀ (s : ℕ), L s * V s + (4 - 64 * x) = L s * H (s + 1))
+  (hp : ∀ (s : ℕ), H s * (L s ^ 2 * V s + 4 * L s) = 4 * (L s * V s + 4 - 64 * x)) (n : ℕ) :
+  2 * 16 ^ n * C.coeff 0 (L (n + 1)) = HankelBridge.col n 0
+HankelBridge.gram (n i j : ℕ) (hi : i < n) :
+  HankelBridge.dot n (HankelBridge.col i) (HankelBridge.col j) = HankelBridge.col (i + j) 0
+HankelBridge.eliminate (s : ℕ) : HankelBridge.schur (HankelBridge.tail s) = HankelBridge.tail (s + 1)
+HankelBridge.hankel (n : ℕ) :
+  (HankelBridge.gauss n fun i j => HankelBridge.col (i + j) 0) = some (9 ^ (n * (n - 1) / 2))
+HankelBridge.hankel_det (n : ℕ) :
+  (HankelBridge.momentMatrix (fun r => HankelBridge.col r 0) n).det = 9 ^ (n * (n - 1) / 2)
+HankelBridge.gauss_eq_det (n : ℕ) :
+  (HankelBridge.gauss n fun i j => HankelBridge.col (i + j) 0) =
+    some (HankelBridge.momentMatrix (fun r => HankelBridge.col r 0) n).det
+HankelBridge.tail_independent.{u_1} {K : Type u_1} [Field K] (m : ℕ → K) (s d : ℕ) (b : ℕ → K)
+  (hn : (HankelBridge.momentMatrix m (s + d)).det ≠ 0)
+  (hr : ∀ (n : ℕ), s ≤ n → n < s + (s + d) → ∑ j ∈ Finset.range d, m (n + j) * b j = 0) (j : ℕ) : j < d → b j = 0
+HankelBridge.no_eventual (s d : ℕ) (a : ℕ → ℚ) :
+  ¬∀ n ≥ s, HankelBridge.col (n + d) 0 = ∑ j ∈ Finset.range d, a j * HankelBridge.col (n + j) 0
+HankelBridge.no_eventual_cast.{u_1} (K : Type u_1) [Field K] [CharZero K] (s d : ℕ) (a : ℕ → K) :
+  ¬∀ n ≥ s, ↑(HankelBridge.col (n + d) 0) = ∑ j ∈ Finset.range d, a j * ↑(HankelBridge.col (n + j) 0)
+HankelBridge.finite_obstruction.{u_1} (K : Type u_1) [Field K] [CharZero K] (s d : ℕ) (a : ℕ → K) :
+  ∃ n, s ≤ n ∧ n ≤ 2 * s + d ∧ ↑(HankelBridge.col (n + d) 0) ≠ ∑ j ∈ Finset.range d, a j * ↑(HankelBridge.col (n + j) 0)
+HankelBridge.normalized_results (m : ℕ → ℚ) (hm : ∀ (r : ℕ), m r = HankelBridge.col r 0) :
+  (∀ (n : ℕ), (HankelBridge.momentMatrix m n).det = 9 ^ (n * (n - 1) / 2)) ∧
+    ∀ (s d : ℕ) (a : ℕ → ℚ), ¬∀ n ≥ s, m (n + d) = ∑ j ∈ Finset.range d, a j * m (n + j)
+TriGrid.normalized (t : ℕ) : TriGrid.num t = HankelBridge.col t 0
+TriGrid.finite_hankel (N : ℕ → ℕ) (h : TriGrid.adequate N) (n : ℕ) :
+  (HankelBridge.momentMatrix (TriGrid.numerator N) n).det = 9 ^ (n * (n - 1) / 2)
+TriGrid.printed_order (N : ℕ → ℕ) (h : TriGrid.adequate N) (j : ℕ) :
+  (HankelBridge.momentMatrix (TriGrid.numerator N) (j + 1)).det = 9 ^ (j * (j + 1) / 2)
+TriGrid.printed_mismatch (N : ℕ → ℕ) (h : TriGrid.adequate N) :
+  (HankelBridge.momentMatrix (TriGrid.numerator N) 3).det = 729 ∧
+    (HankelBridge.momentMatrix (TriGrid.numerator N) 3).det ≠ 9 ^ (2 * (2 - 1) / 2)
+TriGrid.no_linear_recurrence.{u_1} (K : Type u_1) [Field K] [CharZero K] (N : ℕ → ℕ) (h : TriGrid.adequate N) (s d : ℕ)
+  (a : ℕ → K) : ¬∀ n ≥ s, ↑(TriGrid.numerator N (n + d)) = ∑ j ∈ Finset.range d, a j * ↑(TriGrid.numerator N (n + j))
+TriGrid.scaled_integer (N : ℕ → ℕ) (h : TriGrid.adequate N) (t : ℕ) :
+  ∃ m,
+    0 < m ∧
+      TriGrid.numerator N t = ↑m ∧ (TriGrid.finiteGrid (N t) (t + 2) (2 * (t + 2) - 1) 1).1 = ↑m / 2 ^ (4 * (t + 2) - 7)
+TriGrid.fifth (N : ℕ → ℕ) (h : TriGrid.adequate N) :
+  (TriGrid.finiteGrid (N 3) 5 9 1).1 = 2521 / 8192 ∧ TriGrid.numerator N 3 = 2521
+TriGrid.missing_prime (N : ℕ → ℕ) (h : TriGrid.adequate N) :
+  ↑(TriGrid.finiteGrid (N 3) 5 9 1).1.num = TriGrid.numerator N 3
+TriGrid.single_grid (m n : ℕ) (hm : 8 * n - 2 ≤ m) :
+  (HankelBridge.momentMatrix (TriGrid.numerator fun x => m) n).det = 9 ^ (n * (n - 1) / 2)
+TriGrid.concrete_failure :
+  (HankelBridge.momentMatrix (TriGrid.numerator fun x => 22) 3).det = 729 ∧
+    (HankelBridge.momentMatrix (TriGrid.numerator fun x => 22) 3).det ≠ 9 ^ (2 * (2 - 1) / 2)
+TriGrid.fails_in_window.{u_1} (K : Type u_1) [Field K] [CharZero K] (N : ℕ → ℕ) (h : TriGrid.adequate N) (s d : ℕ)
+  (a : ℕ → K) :
+  ∃ n,
+    s ≤ n ∧ n ≤ 2 * s + d ∧ ↑(TriGrid.numerator N (n + d)) ≠ ∑ j ∈ Finset.range d, a j * ↑(TriGrid.numerator N (n + j))
+TriGrid.raw_failure.{u_1} (K : Type u_1) [Field K] [CharZero K] (N : ℕ → ℕ) (h : TriGrid.adequate N) (s d : ℕ)
+  (a : ℕ → K) :
+  ∃ n,
+    s ≤ n ∧ n ≤ 2 * s + d ∧ ↑(TriGrid.leftValue N (n + d)) ≠ ∑ j ∈ Finset.range d, a j * ↑(TriGrid.leftValue N (n + j))
+TriGrid.columnLeft (n s i : ℕ) (hs : 1 ≤ s) (hn : 4 * s - 2 ≤ n) (hi : i < s) :
+  (TriGrid.finiteGrid n s (2 * s - 1) (i + 1)).1 = (TriGrid.strip s i).1
+TriGrid.columnRight (n s i : ℕ) (hs : 1 ≤ s) (hn : 4 * s - 2 ≤ n) (hi : i + 1 < s) :
+  (TriGrid.finiteGrid n s (2 * s - 1) (i + 1)).2.1 = (TriGrid.strip s i).2
+TriGrid.leftDiagonalValid (n s : ℕ) (hs : 1 ≤ s) (hn : 4 * s - 2 ≤ n) : TriGrid.OnGrid n s (2 * s - 1) 1
+TriGrid.moments (N : ℕ → ℕ) (h : TriGrid.adequate N) (t : ℕ) : TriGrid.numerator N t = HankelBridge.col t 0
+TriGrid.scale_correct (t : ℕ) : 2 * 16 ^ t = 2 ^ (4 * (t + 2) - 7)
+'TriGrid.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.uniform_quad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.finiteInputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.finitePositive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.finiteStrip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.finiteLeft' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.finiteRight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.leftDiagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.quadraticToMoments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.eliminate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.hankel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.hankel_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.gauss_eq_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.tail_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.no_eventual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.no_eventual_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.finite_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HankelBridge.normalized_results' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.finite_hankel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.printed_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.printed_mismatch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.no_linear_recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.scaled_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.fifth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.missing_prime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.single_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.concrete_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.fails_in_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.raw_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.columnLeft' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.columnRight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.leftDiagonalValid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TriGrid.scale_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+Clean build passed. All 40 axiom reports checked.
